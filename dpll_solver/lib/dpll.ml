@@ -86,10 +86,14 @@ let rec pur clauses = match clauses with
     - si `clauses' contient au moins une clause unitaire, retourne
       le littéral de cette clause unitaire ;
     - sinon renvoie None *)
-let unitaire clauses =
-  (* à compléter *)
-  0
-
+let rec unitaire clauses = match clauses with
+  | [] -> None (*cas de base : pas de clause dans clauses*)
+  | clause::reste_clauses ->
+      match clause with 
+     | [litt] -> Some litt (*clause unitaire trouvée : un littéral de longueur 1*)
+     | _ -> unitaire reste_clauses (*sinon on continue la recherche récursivement*)
+    
+  
 (** solveur_dpll_rec : cnf -> interpretation -> resultat *)
 let rec solveur_dpll_rec clauses interpretation =
   (* à compléter *)
@@ -98,7 +102,7 @@ let rec solveur_dpll_rec clauses interpretation =
 let solveur_dpll clauses = solveur_dpll_rec clauses []
 
 
-(* Tests pour la fonction pur*)
+(* --------------------- Tests pour la fonction pur ------------------------------*)
 
 (*Vide*)
 let%test "pur vide" = pur [] = None
@@ -127,6 +131,29 @@ let%test "pur plusieurs purs" =
   let result = pur [[1; 4]; [2; 5]; [3; 6]] in match result with
   |Some x -> List.mem x [1; 2; 3; 4; 5; 6]
   |None -> false
+
+(* --------------------- Tests pour la fonction unitaire ------------------------------*)
+
+(* Vide *)
+let%test "unitaire : vide" = unitaire[] = None
+
+(* Aucune clause unitaire *)
+let%test "unitaire : aucune clause unitaire" = unitaire[[3;4;-1];[6;3];[-7;2]] = None
+
+(* Une seule clause unitaire *)
+let%test "unitaire : une seule clause unitaire" = unitaire[[1]] = Some 1
+
+(* 1ère clause pas unitaire et 2ème clause unitaire *)
+let%test "unitaire : première clause non unitaire - deuxième clause unitaire" = unitaire [[3;5];[-6];[3;4]] = Some (-6)
+
+(* Plusieurs clauses unitaires *)
+let%test "unitaire : plusieurs clauses unitaires" = match unitaire [[4];[-3];[-5;6]] with 
+| Some x -> List.mem x [4;-3] (*Selon l'ordre du parcours*) 
+| None -> false
+
+(* Présence de clause vide *)
+let%test "unitaire : présence de clause vide " = unitaire [[];[2;3]] = None
+let%test "unitaire : présence de clause vide " = unitaire [[];[1]] = Some 1
 
 
 (*

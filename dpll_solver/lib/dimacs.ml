@@ -3,7 +3,7 @@
 
 let read_from_file filename =
   let lines = ref "" in
-  let chan = open_in filename in
+  let chan = open_in filename in:
   try
     while true; do
       let line = input_line chan in
