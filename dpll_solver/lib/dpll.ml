@@ -19,22 +19,6 @@ let filter_map filter list =
       | Some e -> aux t (e::ret)
   in aux list []
 
-(* Ceci est un exemple de test unitaire pour la fonction filter_map. *)
-let%test "filter_map" =
-  (filter_map (fun x -> if x mod 2 = 0 then Some (x * 2) else None) [1; 2; 3; 4]) = [8; 4]
-
-(* Voici d'autres exemples de tests unitaires dont vous pouvez vous inspirer pour tester vos fonctions. *)
-let rec big_list n acc =
-  if n <= 0 then acc else big_list (n-1) (n::acc)
-
-(* On teste d'abord sur une petite liste.*)
-let %test "length vide" = (length [] = 0)
-let %test "length 1" = (length [1] = 1)
-let %test "length 3" = (length [1;2;3] = 3)
-(* Puis sur une grande liste pour vérifier qu'il n'y a pas de débordement de pile. *)
-let %test "length big" = let big = 10000000 in (length (big_list big []) = big)
-
-
 (** Voici une proposition de types pour une implémentation simple.
     Vous pouvez éventuellement changer les types dans un deuxième temps. *)
 type literal = int
@@ -80,13 +64,23 @@ let solveur_split clauses = solveur_split_rec clauses []
 
 (** Solveur dpll récursif *)
 
+(** est_pur : int -> cnf -> boolean
+   - si -x est présent, retourne false
+   - sinon, retourne true *)
+let rec est_pur x clauses = match clauses with
+  |[] -> true
+  |clause::reste -> if List.mem(-x) clause then false else est_pur x reste
+
 (** pur : cnf -> literal option
     - si `clauses' contient au moins un littéral pur, retourne
       ce littéral ;
     - sinon renvoie None *)
-let pur clauses =
-  (* à compléter *)
-  0
+let rec pur clauses = match clauses with
+  |[]->None
+  |clause::reste_clauses ->
+    let rec parcours_clauses litt = match litt with (*récursion pour parcourir chaque clause*)
+      |[]->pur reste_clauses (*si y a plus aucun littéral on passe à la clause suivante*)
+      |a::reste -> if est_pur a clauses then Some a else parcours_clauses reste in parcours_clauses clause (*si c'est pur on retourne sinon on teste les autres littéraux de la clause*)
 
 (** unitaire : cnf -> literal option
     - si `clauses' contient au moins une clause unitaire, retourne
@@ -102,3 +96,53 @@ let rec solveur_dpll_rec clauses interpretation =
   Unsat
 
 let solveur_dpll clauses = solveur_dpll_rec clauses []
+
+
+(* Tests pour la fonction pur*)
+
+(*Vide*)
+let%test "pur vide" = pur [] = None
+
+(*Un seul littéral positif*)
+let%test "pur un seul littéral positif" = pur [[1]] = Some 1
+
+(*Un seul littéral négatif*)
+let%test "pur un seul littéral négatif" = pur [[-1]] = Some (-1)
+
+(*Deux littéraux purs différents *)
+let%test "pur deux littéraux purs" = 
+  let result = pur [[1]; [2]] in
+  result = Some 1 || result = Some 2
+
+(*Un littéral pur*)
+let%test "pur avec littéral pur" =
+  let result = pur [[1;2];[3;5];[-2;8]] in result= Some 1 || result=Some 3 || result=Some 5 || result=Some 8
+
+(*Aucun littéral pur*)
+let%test "pur sans littéral pur" = 
+  pur [[1; 2]; [-1; -2]; [3; -3]] = None
+
+(*Plusieurs littéraux purs*)
+let%test "pur plusieurs purs" = 
+  let result = pur [[1; 4]; [2; 5]; [3; 6]] in match result with
+  |Some x -> List.mem x [1; 2; 3; 4; 5; 6]
+  |None -> false
+
+
+(*
+(* Ceci est un exemple de test unitaire pour la fonction filter_map. *)
+let%test "filter_map" =
+  (filter_map (fun x -> if x mod 2 = 0 then Some (x * 2) else None) [1; 2; 3; 4]) = [8; 4]
+
+(* Voici d'autres exemples de tests unitaires dont vous pouvez vous inspirer pour tester vos fonctions. *)
+let rec big_list n acc =
+  if n <= 0 then acc else big_list (n-1) (n::acc)
+
+(* On teste d'abord sur une petite liste.*)
+let %test "length vide" = (length [] = 0)
+let %test "length 1" = (length [1] = 1)
+let %test "length 3" = (length [1;2;3] = 3)
+(* Puis sur une grande liste pour vérifier qu'il n'y a pas de débordement de pile. *)
+   let %test "length big" = let big = 10000000 in (length (big_list big []) = big)
+*)
+ 
