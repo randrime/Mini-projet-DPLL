@@ -69,24 +69,27 @@ let solveur_split clauses = solveur_split_rec clauses []
    - sinon, retourne true *)
 let rec est_pur x clauses = match clauses with
   |[] -> true
-  |clause::reste -> if List.mem(-x) clause then false else est_pur x reste
+  |clause::reste -> if List.mem (-x) clause then false else est_pur x reste
+
 
 (** pur : cnf -> literal option
     - si `clauses' contient au moins un littéral pur, retourne
       ce littéral ;
     - sinon renvoie None *)
-let rec pur clauses = match clauses with
-  |[]->None
-  |clause::reste_clauses ->
-    let rec parcours_clauses litt = match litt with (*récursion pour parcourir chaque clause*)
-      |[]->pur reste_clauses (*si y a plus aucun littéral on passe à la clause suivante*)
-      |a::reste -> if est_pur a clauses then Some a else parcours_clauses reste in parcours_clauses clause (*si c'est pur on retourne sinon on teste les autres littéraux de la clause*)
+let rec pur clauses =
+  let rec parcours_clauses c = match c with
+    |[] -> None (*plus aucune clause*)
+    |clause::reste_clauses ->
+        let rec parcours_litteraux litt = match litt with
+          |[] -> parcours_clauses reste_clauses (*clause suivante*)
+          |a::reste_litt -> if est_pur a clauses then Some a
+              else parcours_litteraux reste_litt in parcours_litteraux clause (*dans la clause courante*)
+  in parcours_clauses clauses (*dans la totalité des clauses*)
 
 (** unitaire : cnf -> literal option
     - si `clauses' contient au moins une clause unitaire, retourne
       le littéral de cette clause unitaire ;
-    - sinon renvoie None *)
-let unitaire clauses =
+    - sinon renvoie None *)let unitaire clauses =
   (* à compléter *)
   0
 
@@ -121,13 +124,12 @@ let%test "pur avec littéral pur" =
 (*Aucun littéral pur*)
 let%test "pur sans littéral pur" = 
   pur [[1; 2]; [-1; -2]; [3; -3]] = None
-
+  
 (*Plusieurs littéraux purs*)
 let%test "pur plusieurs purs" = 
   let result = pur [[1; 4]; [2; 5]; [3; 6]] in match result with
   |Some x -> List.mem x [1; 2; 3; 4; 5; 6]
   |None -> false
-
 
 (*
 (* Ceci est un exemple de test unitaire pour la fonction filter_map. *)
