@@ -41,10 +41,19 @@ let print_modele: resultat -> unit = function
 (** simplifie : literal -> cnf -> cnf 
    applique la simplification de l'ensemble des clauses en mettant
    le littéral l à vrai *)
-let simplifie l clauses =
-  (* à compléter *)
-  []
 
+let simplifie l clauses =
+  (*on reverse le résultat de filter car filter_map inverse l'ordre de la liste*)
+    List.rev (filter_map(fun clause -> 
+      if List.mem l clause (*si on trouve le littéral dans la clause*)
+        then None (*on le supprime*)
+      else 
+        let nouvelles_clauses = List.filter (fun litt -> litt != (-l)) clause (*On crée une nouvelle liste de clauses sans la négation du littéral à simplifier et recopie tout le reste*)
+      in Some nouvelles_clauses ) clauses) 
+    
+     
+    
+  
 (** solveur_split_rec : cnf -> interpretation -> resultat
    exemple d'utilisation de `simplifie' cette fonction ne doit pas être modifiée, sauf si vous changez 
    le type de la fonction simplifie *)
@@ -64,6 +73,7 @@ let solveur_split clauses = solveur_split_rec clauses []
 
 (** Solveur dpll récursif *)
 
+(*Fonction auxiliaire pour vérifier si un littéral est pur*)
 (** est_pur : int -> cnf -> boolean
    - si -x est présent, retourne false
    - sinon, retourne true *)
@@ -72,19 +82,19 @@ let rec est_pur x clauses = match clauses with
   |clause::reste -> if List.mem (-x) clause then false else est_pur x reste
 
 
-(** pur : cnf -> literal option
+(** pur : cnf -> literal optio
     - si `clauses' contient au moins un littéral pur, retourne
       ce littéral ;
     - sinon renvoie None *)
-let rec pur clauses =
+let pur clauses =
   let rec parcours_clauses c = match c with
     |[] -> None (*plus aucune clause*)
     |clause::reste_clauses ->
-        let rec parcours_litteraux litt = match litt with
+        let rec parcours_litteraux litt = match litt with (*on parcourt tous les littéraux de la clause courante*)
           |[] -> parcours_clauses reste_clauses (*clause suivante*)
-          |a::reste_litt -> if est_pur a clauses then Some a
-              else parcours_litteraux reste_litt in parcours_litteraux clause (*dans la clause courante*)
-  in parcours_clauses clauses (*dans la totalité des clauses*)
+          |a::reste_litt -> if est_pur a clauses then Some a (*s'il est pur on le retourne*)
+              else parcours_litteraux reste_litt in parcours_litteraux clause (*on continue dans la clause courante*)
+  in parcours_clauses clauses (*on repasse dans la totalité des clauses*)
 
 (** unitaire : cnf -> literal option
     - si `clauses' contient au moins une clause unitaire, retourne
@@ -94,13 +104,31 @@ let rec unitaire clauses = match clauses with
   | [] -> None (*cas de base : pas de clause dans clauses*)
   | clause::reste_clauses ->
       match clause with 
-     | [litt] -> Some litt (*clause unitaire trouvée : un littéral de longueur 1*)
+     | [litt] -> Some litt (*clause unitaire trouvée, un littéral de longueur 1, donc on le renvoie*)
      | _ -> unitaire reste_clauses (*sinon on continue la recherche récursivement*)
     
 (** solveur_dpll_rec : cnf -> interpretation -> resultat *)
 let rec solveur_dpll_rec clauses interpretation =
-  (* à compléter *)
-  Unsat
+  (* l'ensemble vide de clauses est satisfiable *)
+  if clauses = [] then Sat interpretation 
+  (* la clause vide n'est jamais satisfiable*)
+  else if List.mem [] clauses then Unsat 
+  else 
+    (*algorithme DPLL*)
+    (* 1- Les clauses unitaires*)
+    match unitaire clauses with  
+    | Some l -> solveur_dpll_rec (simplifie l clauses) (l::interpretation) (*si on trouve une clause unitaire, on simplifie*)
+    (* 2- Les littéraux purs*)
+    | None -> match pur clauses with 
+            | Some l -> solveur_dpll_rec (simplifie l clauses) (l::interpretation) (*si on trouve un littéral pur, on simplifie *)
+            | None -> 
+              (* 3- branchement : l ou -l *) 
+              let l = hd (hd clauses) in
+              let branche = solveur_dpll_rec (simplifie l clauses) (l::interpretation) in
+              match branche with
+              | Unsat -> solveur_dpll_rec (simplifie (-l) clauses) ((-l)::interpretation)
+              | _    -> branche
+                     
 
 let solveur_dpll clauses = solveur_dpll_rec clauses []
 
@@ -157,6 +185,23 @@ let%test "unitaire : plusieurs clauses unitaires" = match unitaire [[4];[-3];[-5
 (* Présence de clause vide *)
 let%test "unitaire : présence de clause vide " = unitaire [[];[2;3]] = None
 let%test "unitaire : présence de clause vide " = unitaire [[];[1]] = Some 1
+
+(* --------------------- Tests pour la fonction simplifie -----------------------------*)
+
+(*Vide*)
+let%test "simplifie : vide" = simplifie 1 [] = []
+
+(*Simplifie 1 littéral au début de la liste*)
+let%test "simplifie : littéral au début de la liste " = simplifie 4 [[4]; [-7;2]] = [[-7;2]]
+
+
+(*Simplifie 1 littéral d'une clause unitaire*)
+let%test "simplifie : 1 littéral de clause unitaire" = simplifie 4 [[3;1];[4]; [-7;2]] = [[3;1];[-7;2]]
+
+(*Simplifie 1 littéral  et sa négation *)
+let%test "simplifie : 1 littéral et sa négation" = simplifie 2 [[-2;1;4];[4];[-7;2];[-1;-2]] = [[1;4];[4];[-1]]
+
+(**)
 
 (*
 (* Ceci est un exemple de test unitaire pour la fonction filter_map. *)
