@@ -10,9 +10,9 @@ Date limite: le vendredi 25 octobre 2024 à 19:00
 
 Identité
 --------
-Nombre de binôme: **à remplir**
-Nom, prénom 1: **à remplir**
-Nom, prénom 2: **à remplir**
+Nombre de binôme: 37
+Nom, prénom 1: Silvestre Luane 
+Nom, prénom 2: Randrianarisoa Mendrika
 
 
 Questions sur votre code
@@ -20,8 +20,9 @@ Questions sur votre code
 0. Avez-vous testé que `make dpll` s'exécute sans erreurs ou warnings,
    et que ensuite `./dpll sudoku-4x4.cnf` donne la réponse attendue (voir
    fichier README) ?
-
-**à remplir**
+-> Oui, nous avons testé que "dune build' s'exécute sans erreurs ou warnings, nous avons obtenu comme résultat : 
+SAT                                 
+-111 -112 113 -114 -121 -122 -123 124 -131 132 -133 -134 141 -142 -143 -144 -211 212 -213 -214 221 -222 -223 -224 -231 -232 -233 234 -241 -242 243 -244 311 -312 -313 -314 -321 322 -323 -324 -331 -332 333 -334 -341 -342 -343 344 -411 -412 -413 414 -421 -422 423 -424 431 -432 -433 -434 -441 442 -443 -444 0
 
 ---
 
@@ -32,7 +33,8 @@ Questions sur votre code
    - Si non, expliquez en quelques phrases en français comment
      fonctionne votre implémentation de `simplifie`.
 
-**à remplir**
+-> Oui, nous avons utiliser la fonction 'filter_map" dans notre implémentation de 'simplifie'.
+La fonction 'filter_map' permet de vérifier pour chaque clause de la cnf si elle contient le littéral qu'on souhaite simplifier afin de le supprimer ou de supprimer sa négation. Entre autres nous avons écrit une fonction (entre parenthèses) qui vérifie les condition de simplification et 'filter_map' nous a permis d'appliquer cette fonction à chaque clause de la cnf (la liste de clauses). Comme filter_map inverse l'ordre de la liste, nous avons appliqué List.rev dessus pour que le résultat attendu soit dans le bon ordre.
 
 ---
 
@@ -45,7 +47,7 @@ Questions sur votre code
    comment ces fonctions auxiliaires sont utilisées dans votre
    implémentation de la fonction `unitaire`.
 
-**à remplir**
+-> 
 
 ---
 
@@ -54,7 +56,7 @@ Questions sur votre code
    quelques phrases en français comment ces fonctions auxiliaires sont
    utilisées dans votre implémentation de la fonction `pur`.
 
-**à remplir**
+-> Pour la fonction 'pur', nous avons implémenté la fonction 'est_pur' qui vérifie si un littéral est pur. Elle prend en argument un littéral et une clause puis renvoie un booléen. Dans la fonction 'pur', on utilise la fonction auxiliaire pour vérifier si le littéral est pur lorsqu'on parcourt la clause où il se trouve.
 
 ---
 
@@ -67,7 +69,7 @@ Questions sur votre code
 ---
 5. Quelle a été votre méthodologie de test ?
 
-**à remplir**
+-> Pour nos fonctions 'unitaire' 'pur' et 'simplifie', nous avons écrit des tests inline pour chaque cas possible. En revanche, pour la fonction 'solveur_dpll_rec' nous nous sommes servies des tests fournis dans les dossiers SAT et UNSAT.
 
 ---
 6. Avez-vous d'autres remarques sur votre rendu ? (question optionnelle)
