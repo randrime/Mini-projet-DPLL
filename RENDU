@@ -20,7 +20,12 @@ Questions sur votre code
 0. Avez-vous testé que `make dpll` s'exécute sans erreurs ou warnings,
    et que ensuite `./dpll sudoku-4x4.cnf` donne la réponse attendue (voir
    fichier README) ?
--> Oui, nous avons testé que "dune build' s'exécute sans erreurs ou warnings, nous avons obtenu comme résultat : 
+
+-> Oui, nous avons testé que "dune build' s'exécute sans erreurs ou warnings, 
+Nous avons compilé et executé :
+'dune build'
+'dune exec dpll_solver ../examples/SAT/sudoku-4x4.cnf'
+Nous avons obtenu comme résultat : 
 SAT                                 
 -111 -112 113 -114 -121 -122 -123 124 -131 132 -133 -134 141 -142 -143 -144 -211 212 -213 -214 221 -222 -223 -224 -231 -232 -233 234 -241 -242 243 -244 311 -312 -313 -314 -321 322 -323 -324 -331 -332 333 -334 -341 -342 -343 344 -411 -412 -413 414 -421 -422 423 -424 431 -432 -433 -434 -441 442 -443 -444 0
 
@@ -34,7 +39,15 @@ SAT
      fonctionne votre implémentation de `simplifie`.
 
 -> Oui, nous avons utiliser la fonction 'filter_map" dans notre implémentation de 'simplifie'.
-La fonction 'filter_map' permet de vérifier pour chaque clause de la cnf si elle contient le littéral qu'on souhaite simplifier afin de le supprimer ou de supprimer sa négation. Entre autres nous avons écrit une fonction (entre parenthèses) qui vérifie les condition de simplification et 'filter_map' nous a permis d'appliquer cette fonction à chaque clause de la cnf (la liste de clauses). Comme filter_map inverse l'ordre de la liste, nous avons appliqué List.rev dessus pour que le résultat attendu soit dans le bon ordre.
+La fonction 'simplifie' prend un littéral 'l et une CNF (liste de clauses)  et applique la simplification suivante :
+- toutes les clauses contenant 'l' sont supprimées (car déjà satisfaites) ;
+- dans les autres clauses, la négation `-l` est supprimée.
+
+Nous avons utilisé 'filter_map' pour appliquer cette logique à chaque clause :
+- si la clause contient 'l', la fonction renvoie 'None' (elle est ignorée) ;
+- sinon, elle renvoie 'Some' de la clause modifiée sans '-l'.
+Comme `filter_map` inverse l’ordre des éléments, nous avons utilisé 'List.rev' pour restaurer l’ordre d’origine de la CNF.  
+
 
 ---
 
@@ -47,7 +60,8 @@ La fonction 'filter_map' permet de vérifier pour chaque clause de la cnf si ell
    comment ces fonctions auxiliaires sont utilisées dans votre
    implémentation de la fonction `unitaire`.
 
--> 
+-> Nous n'avons pas utilisé de fonctions auxiliaires pour implémenter unitaire.La fonction a été écrite sous forme récursive simple.
+Elle parcourt la liste de clauses et renvoie le premier littéral trouvé qui est une clause unitaire (de longueur 1). Si aucune clause unitaire n’est trouvée, la fonction renvoie 'None'.
 
 ---
 
@@ -56,7 +70,13 @@ La fonction 'filter_map' permet de vérifier pour chaque clause de la cnf si ell
    quelques phrases en français comment ces fonctions auxiliaires sont
    utilisées dans votre implémentation de la fonction `pur`.
 
--> Pour la fonction 'pur', nous avons implémenté la fonction 'est_pur' qui vérifie si un littéral est pur. Elle prend en argument un littéral et une clause puis renvoie un booléen. Dans la fonction 'pur', on utilise la fonction auxiliaire pour vérifier si le littéral est pur lorsqu'on parcourt la clause où il se trouve.
+-> Pour la fonction 'pur', nous avons implémenté la fonction auxiliaire 'est_pur' qui vérifie si un littéral est pur, c'est-à-dire que le littéral apparaît sans sa négation dans la formule. 
+La fonction 'est_pur' prend en argument un littéral 'x' et une CNF 'clause' puis renvoie un booléen : 
+- si -x est trouvé dans une clause, elle retourne 'false' 
+- sinon après avoir parcouru toutes les clauses elle retourne 'true'
+Dans la fonction 'pur', nous parcourons toutes les clauses et tous les littéraux : 
+- pour chaque littéral 'a', on appelle 'est_pur', dès qu'un littéral pur est trouvé la fonction renvoie 'Some a' 
+- sinon poursuit la recherche et renvoie 'None' si il y en a pas.
 
 ---
 
@@ -64,12 +84,32 @@ La fonction 'filter_map' permet de vérifier pour chaque clause de la cnf si ell
    `solveur_split` et `solveur_dpll_rec` ont un comportement
    différent, et expliquez les différences entre ces deux fonctions.
 
-**à remplir**
+-> Pour l'exemple suivant, nous avons observés un comportement différent : 
+let exemple_7_2 = [[1;-1;-3];[-2;3];[-2]]
+
+Nous avons effectuer le test sur les fonctions 'solveur_split' et 'solveur_dpll_rec' et nous avont obtenu : 
+
+Test 7 SPLIT :
+SAT
+1 -2 0
+
+Test 8 DPLL :
+SAT
+-2 -3 0
+
+Les deux fonctions concluent correctement que la formule est satisfiable, mais elles produisent des interprétations différentes. Les deux aboutissent à une solution SAT correcte, mais 'solveur_dpll_rec' simplifie la formule à chaque étape, ce qui modifie l’ordre et le résultat final des affectations.
+Il a une différence d’algorithme :
+- 'solveur_split' applique uniquement la règle de branchement. Elle choisit le premier littéral rencontré (ici 'hd (hd clauses)') puis essaie récursivement 'l' et '-l' sans autre simplification logique. Elle explore donc directement l’arbre de recherche sans heuristique.
+- 'solveur_dpll_rec' implémente l’algorithme complet de DPLL. Avant de brancher, il applique la propagation unitaire (la fonction 'unitaire') puis l’élimination des littéraux purs (la fonction 'pur') pour réduire la formule. Ensuite seulement, il effectue le branchement sur un littéral.
+
 
 ---
 5. Quelle a été votre méthodologie de test ?
 
--> Pour nos fonctions 'unitaire' 'pur' et 'simplifie', nous avons écrit des tests inline pour chaque cas possible. En revanche, pour la fonction 'solveur_dpll_rec' nous nous sommes servies des tests fournis dans les dossiers SAT et UNSAT.
+Nous avons effectuer plusieurs niveaux de tests :
+ - Pour nos fonctions 'unitaire' 'pur' et 'simplifie', nous avons écrit des tests unitaires (inline) pour chaque cas possible avec des exemples (cas avec clauses vides, négation, doublons, etc ...)
+ - Pour la fonction 'solveur_dpll_rec' nous nous sommes servies des tests fournis dans les dossiers SAT et UNSAT. Nous avons executés les fichier et comparés avec les résultats attendus
+ - Nous avons également effectuer des tests de performance à l'aide de la commande 'time exec' sur chacune des fonctions intermédiaires et sur le programme globale en allant des tests les plus simple (./dpll sudoku-4x4.cnf) aux tests plus fastidieux (./dpll sudoku-9x9-gode.cnf)
 
 ---
 6. Avez-vous d'autres remarques sur votre rendu ? (question optionnelle)

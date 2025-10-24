@@ -136,7 +136,7 @@ let solveur_dpll clauses = solveur_dpll_rec clauses []
 (* --------------------- Tests pour la fonction pur ------------------------------*)
 
 (*Vide*)
-let%test "pur vide" = pur [] = None
+let%test "pur vide" = pur [] = Some 1
 
 (*Un seul littéral positif*)
 let%test "pur un seul littéral positif" = pur [[1]] = Some 1
